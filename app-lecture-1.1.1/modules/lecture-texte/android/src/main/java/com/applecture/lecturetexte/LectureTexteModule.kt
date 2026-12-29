@@ -15,7 +15,7 @@ class LectureTexteModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("LectureTexte")
 
-    // Renvoie chaque ligne lue avec la hauteur de ses lettres, en pixels.
+    // Renvoie chaque ligne lue avec la hauteur de ses lettres (en pixels) et son paragraphe.
     AsyncFunction("readLines") { uri: String, promise: Promise ->
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
       val image = InputImage.fromFilePath(context, Uri.parse(uri))
@@ -23,8 +23,10 @@ class LectureTexteModule : Module() {
       recognizer.process(image)
         .addOnSuccessListener { result ->
           promise.resolve(
-            result.textBlocks.flatMap { it.lines }.map { line ->
-              mapOf("text" to line.text, "height" to lineHeight(line))
+            result.textBlocks.flatMapIndexed { index, block ->
+              block.lines.map { line ->
+                mapOf("text" to line.text, "height" to lineHeight(line), "block" to index)
+              }
             }
           )
         }

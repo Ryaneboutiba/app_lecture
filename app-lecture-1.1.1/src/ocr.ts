@@ -1,7 +1,10 @@
 import { requireOptionalNativeModule } from 'expo';
 
-/** Ligne de texte lue sur une photo. `height` : hauteur des lettres, pour repérer le titre. */
-export type TextLine = { text: string; height: number };
+/**
+ * Ligne de texte lue sur une photo. `height` : hauteur des lettres, pour repérer le titre.
+ * `block` : numéro du paragraphe, pour garder ensemble un titre écrit sur plusieurs lignes.
+ */
+export type TextLine = { text: string; height: number; block?: number };
 
 type LectureTexte = { readLines: (uri: string) => Promise<TextLine[]> };
 

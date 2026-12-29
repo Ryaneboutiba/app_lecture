@@ -14,7 +14,7 @@ import {
 import { toIsbn13 } from '../isbn';
 import { lookupBook } from '../lookup';
 import { canReadPhotos, readLines, type TextLine } from '../ocr';
-import { sameBook, searchBooks } from '../search';
+import { sameBook, searchBooks, type Choice } from '../search';
 import type { Book } from '../types';
 import { Button, Cover, colors } from '../ui';
 
@@ -23,7 +23,7 @@ type Step =
   | { name: 'isbn' }
   | { name: 'title'; text: string; message: string | null }
   | { name: 'searching'; message: string }
-  | { name: 'choose'; books: Book[]; text: string }
+  | { name: 'choose'; choices: Choice[]; text: string }
   | { name: 'added'; book: Book; already: boolean }
   | { name: 'offline'; retry: () => void }
   | { name: 'manual'; isbn: string | null };
@@ -102,7 +102,7 @@ export function AddScreen({ library, findBook, onAdd, onUndo, onClose }: Props) 
         .join(' ');
       const result = await searchBooks(lines);
       if (result.status === 'found') {
-        setStep({ name: 'choose', books: result.books, text });
+        setStep({ name: 'choose', choices: result.choices, text });
       } else if (result.status === 'offline') {
         setStep({ name: 'offline', retry: () => searchText(lines) });
       } else {
@@ -171,7 +171,10 @@ export function AddScreen({ library, findBook, onAdd, onUndo, onClose }: Props) 
       return (
         <ScrollView contentContainerStyle={styles.choices}>
           <Text style={styles.title}>Quel est ton livre ?</Text>
-          {step.books.map((book) => (
+          <Text style={styles.text} numberOfLines={2}>
+            Texte lu : {step.text}
+          </Text>
+          {step.choices.map(({ book, subtitle }) => (
             <Pressable
               key={book.id}
               style={({ pressed }) => [styles.choice, pressed && styles.pressed]}
@@ -182,6 +185,11 @@ export function AddScreen({ library, findBook, onAdd, onUndo, onClose }: Props) 
                 <Text style={styles.choiceTitle} numberOfLines={2}>
                   {book.title}
                 </Text>
+                {subtitle && (
+                  <Text style={styles.choiceDetail} numberOfLines={1}>
+                    {subtitle}
+                  </Text>
+                )}
                 {book.author !== '' && (
                   <Text style={styles.choiceDetail} numberOfLines={1}>
                     {book.author}
@@ -194,7 +202,7 @@ export function AddScreen({ library, findBook, onAdd, onUndo, onClose }: Props) 
             </Pressable>
           ))}
           <Button
-            label="Aucun de ces livres"
+            label="Aucun de ces livres, corriger le texte"
             kind="secondary"
             onPress={() => setStep({ name: 'title', text: step.text, message: null })}
           />

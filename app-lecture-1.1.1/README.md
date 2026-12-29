@@ -5,7 +5,7 @@ Application Android personnelle pour gérer mes livres. Faite avec React Native,
 ## Ce qu'elle fait
 
 - Scanner le code-barres d'un livre l'ajoute à la bibliothèque (titre, auteur, année, couverture).
-- Photographier la couverture : l'app lit le titre et l'auteur, puis propose jusqu'à 5 livres. Je choisis le bon.
+- Photographier la couverture : l'app lit le titre et l'auteur, puis propose jusqu'à 5 livres. Je choisis le bon. Si le titre est mal lu, elle cherche aussi avec l'auteur et le sous-titre.
 - Si ça ne marche pas : taper l'ISBN, chercher par titre, ou ajouter le livre à la main.
 - Voir un livre et le retirer.
 
