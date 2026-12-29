@@ -18,7 +18,7 @@ export function LibraryScreen({ books, onScan, onOpen }: Props) {
         keyExtractor={(book) => book.id}
         ListEmptyComponent={
           <Text style={styles.empty}>
-            Aucun livre pour l'instant.{'\n'}Scanne le code-barres au dos d'un livre pour l'ajouter.
+            Aucun livre pour l'instant.{'\n'}Scanne son code-barres ou photographie sa couverture.
           </Text>
         }
         renderItem={({ item }) => (
@@ -38,7 +38,7 @@ export function LibraryScreen({ books, onScan, onOpen }: Props) {
         )}
       />
       <View style={styles.footer}>
-        <Button label="Scanner un livre" onPress={onScan} />
+        <Button label="Ajouter un livre" onPress={onScan} />
       </View>
     </View>
   );

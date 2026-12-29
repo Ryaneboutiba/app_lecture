@@ -5,10 +5,11 @@ Application Android personnelle pour gérer mes livres. Faite avec React Native,
 ## Ce qu'elle fait
 
 - Scanner le code-barres d'un livre l'ajoute à la bibliothèque (titre, auteur, année, couverture).
-- Si le scan ne marche pas : taper l'ISBN, ou ajouter le livre à la main.
+- Photographier la couverture : l'app lit le titre et l'auteur, puis propose jusqu'à 5 livres. Je choisis le bon.
+- Si ça ne marche pas : taper l'ISBN, chercher par titre, ou ajouter le livre à la main.
 - Voir un livre et le retirer.
 
-La bibliothèque est enregistrée sur le téléphone. Il faut internet pour chercher un livre et afficher les couvertures.
+La bibliothèque est enregistrée sur le téléphone. Il faut internet pour chercher un livre et afficher les couvertures. Le texte des photos est lu sur le téléphone (ML Kit de Google, gratuit) : la photo n'est envoyée nulle part.
 
 Catalogues utilisés, gratuits et sans clé : Open Library, BnF (livres français), Google Books en secours.
 
@@ -24,6 +25,8 @@ Catalogues utilisés, gratuits et sans clé : Open Library, BnF (livres françai
    ```
 
 4. Ouvrir Expo Go et scanner le QR code affiché. Le téléphone et l'ordinateur doivent être sur le même Wi-Fi. Sinon : `npx expo start --tunnel`.
+
+Expo Go ne contient pas la lecture de photo (`modules/lecture-texte`) : le bouton « Photographier la couverture » n'y apparaît pas. Pour l'essayer, il faut l'APK.
 
 ## Vérifier le code
 

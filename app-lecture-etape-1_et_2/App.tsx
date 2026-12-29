@@ -60,6 +60,7 @@ function Main() {
   if (screen.name === 'add') {
     return (
       <AddScreen
+        library={books ?? []}
         findBook={(id) => getBook(db, id)}
         onAdd={add}
         onUndo={remove}

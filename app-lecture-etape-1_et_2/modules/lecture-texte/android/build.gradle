@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.applecture.lecturetexte'
+version = '1.0.0'
+
+android {
+  namespace "com.applecture.lecturetexte"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // Modèle fourni avec l'app : la lecture marche sans internet et sans les services Google.
+  implementation "com.google.mlkit:text-recognition:16.0.1"
+}

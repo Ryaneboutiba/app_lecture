@@ -35,11 +35,17 @@ let mockScan: (code: string) => void;
 let mockPermission: { granted: boolean; canAskAgain: boolean };
 jest.mock('expo-camera', () => ({
   useCameraPermissions: () => [mockPermission, jest.fn()],
-  CameraView: ({ onBarcodeScanned }: any) => {
+  CameraView: ({ onBarcodeScanned, onCameraReady, ref }: any) => {
+    const React = require('react');
     mockScan = (data) => onBarcodeScanned({ data, type: 'ean13' });
+    React.useImperativeHandle(ref, () => ({ takePictureAsync: async () => ({ uri: 'file:///photo.jpg' }) }));
+    React.useEffect(() => onCameraReady(), []);
     return null;
   },
 }));
+
+let mockLines: () => Promise<{ text: string; height: number }[]>;
+jest.mock('../ocr', () => ({ canReadPhotos: true, readLines: () => mockLines() }));
 
 const HOBBIT = '9780547928227';
 
@@ -63,7 +69,7 @@ beforeEach(() => {
 
 async function openScanner() {
   await render(<App />);
-  await fireEvent.press(await screen.findByText('Scanner un livre'));
+  await fireEvent.press(await screen.findByText('Ajouter un livre'));
 }
 
 async function scan(code: string, times = 1) {
@@ -81,7 +87,7 @@ test('scanner un livre l\'ajoute une seule fois à la bibliothèque', async () =
   expect(await screen.findByText('Ma bibliothèque')).toBeTruthy();
   expect(screen.getAllByText('J.R.R. Tolkien')).toHaveLength(1);
 
-  await fireEvent.press(screen.getByText('Scanner un livre'));
+  await fireEvent.press(screen.getByText('Ajouter un livre'));
   await scan(HOBBIT);
   expect(await screen.findByText('Déjà dans ta bibliothèque')).toBeTruthy();
 });
@@ -145,4 +151,100 @@ test('le bouton retour d\'Android ramène à la bibliothèque', async () => {
     expect(handler({} as never)).toBe(true);
   });
   expect(await screen.findByText(/Aucun livre/)).toBeTruthy();
+});
+
+const DUNE = '9780441013593';
+const COVER = async () => [
+  { text: 'FRANK HERBERT', height: 60 },
+  { text: 'DUNE', height: 200 },
+];
+
+/** Catalogue par titre : Open Library renvoie ces livres, les autres sites rien. */
+function mockSearch(docs: object[]) {
+  globalThis.fetch = jest.fn(async (url: string) => ({
+    ok: true,
+    status: 200,
+    text: async () =>
+      url.includes('bnf.fr')
+        ? '<searchRetrieveResponse/>'
+        : url.includes('search.json')
+          ? JSON.stringify({ docs })
+          : '{}',
+  })) as unknown as typeof fetch;
+}
+
+const duneDocs = [
+  { key: '/works/OL2W', title: 'Dune Messiah', author_name: ['Frank Herbert'] },
+  {
+    key: '/works/OL1W',
+    title: 'Dune',
+    author_name: ['Frank Herbert'],
+    editions: { docs: [{ title: 'Dune', isbn: [DUNE] }] },
+  },
+];
+
+async function photograph() {
+  await openScanner();
+  await fireEvent.press(await screen.findByText('Photographier la couverture'));
+}
+
+test('photographier une couverture : je choisis le livre, il est ajouté', async () => {
+  mockSearch(duneDocs);
+  mockLines = COVER;
+  await photograph();
+  expect(await screen.findByText('Quel est ton livre ?')).toBeTruthy();
+  // Le meilleur résultat vient en premier (son titre apparaît aussi sur la couverture de secours).
+  expect(screen.getAllByText(/^Dune/)[0]).toHaveTextContent('Dune');
+  await fireEvent.press(screen.getAllByText('Dune')[0]);
+  expect(await screen.findByText('Ajouté à ta bibliothèque')).toBeTruthy();
+
+  await fireEvent.press(screen.getByText('Ajouter un autre livre'));
+  await fireEvent.press(await screen.findByText('Photographier la couverture'));
+  expect(await screen.findByText('Déjà dans ta bibliothèque')).toBeTruthy();
+  await fireEvent.press(screen.getAllByText('Dune')[0]);
+  expect(await screen.findByText('Terminé')).toBeTruthy();
+  expect(screen.queryByText("Annuler l'ajout")).toBeNull();
+});
+
+test('couverture illisible : on peut taper le titre', async () => {
+  mockSearch(duneDocs);
+  mockLines = async () => [];
+  await photograph();
+  expect(await screen.findByText(/pas réussi à lire/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByPlaceholderText('Titre et auteur'), 'dune herbert');
+  await fireEvent.press(screen.getByText('Chercher'));
+  expect(await screen.findByText('Quel est ton livre ?')).toBeTruthy();
+});
+
+test('photo en échec : pas de blocage, on peut continuer', async () => {
+  mockLines = async () => {
+    throw new Error('ML Kit');
+  };
+  await photograph();
+  expect(await screen.findByText(/n'a pas pu être lue/)).toBeTruthy();
+  await fireEvent.press(screen.getByText("Retour à l'appareil photo"));
+  await scan(HOBBIT);
+  expect(await screen.findByText('Ajouté à ta bibliothèque')).toBeTruthy();
+});
+
+test('livre absent des catalogues : le texte lu est proposé, puis ajout à la main', async () => {
+  mockSearch([]);
+  mockLines = COVER;
+  await photograph();
+  expect(await screen.findByText(/Aucun livre trouvé/)).toBeTruthy();
+  expect(screen.getByDisplayValue('DUNE FRANK HERBERT')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Ajouter à la main'));
+  expect(await screen.findByPlaceholderText('Titre')).toBeTruthy();
+});
+
+test('sans réseau après la photo : réessayer relance la recherche sans reprendre la photo', async () => {
+  globalThis.fetch = jest.fn(async () => {
+    throw new TypeError('Network request failed');
+  }) as unknown as typeof fetch;
+  mockLines = COVER;
+  await photograph();
+  expect(await screen.findByText('Recherche impossible')).toBeTruthy();
+  mockSearch(duneDocs);
+  await fireEvent.press(screen.getByText('Réessayer'));
+  expect(await screen.findByText('Quel est ton livre ?')).toBeTruthy();
 });

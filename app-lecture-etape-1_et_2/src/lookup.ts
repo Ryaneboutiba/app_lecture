@@ -1,3 +1,4 @@
+import { get } from './http';
 import { isFrenchIsbn } from './isbn';
 import type { Book } from './types';
 
@@ -7,8 +8,6 @@ export type LookupResult =
   | { status: 'offline' };
 
 type Source = (isbn: string) => Promise<Book | null>;
-
-const TIMEOUT_MS = 8000;
 
 /** Cherche un livre dans des catalogues gratuits et sans clé, l'un après l'autre. */
 export async function lookupBook(isbn: string): Promise<LookupResult> {
@@ -29,24 +28,12 @@ export async function lookupBook(isbn: string): Promise<LookupResult> {
   return { status: someoneAnswered ? 'not-found' : 'offline' };
 }
 
-async function get(url: string): Promise<string> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.text();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /** Couverture par ISBN. `default=false` renvoie une erreur 404 s'il n'y en a pas. */
-function coverByIsbn(isbn: string): string {
+export function coverByIsbn(isbn: string): string {
   return `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
 }
 
-function findYear(text: string | undefined): string | null {
+export function findYear(text: string | undefined): string | null {
   return text?.match(/\b(1[5-9]|20)\d{2}\b/)?.[0] ?? null;
 }
 
@@ -101,7 +88,8 @@ export function parseBnf(xml: string, isbn: string): Book | null {
   return {
     id: isbn,
     // « Le petit prince / Antoine de Saint-Exupéry » : l'auteur est répété après le « / ».
-    title: rawTitle.split(' / ')[0].trim(),
+    // Une mention d'édition peut aussi le précéder : « L'étranger ([Éd. du] centenaire) Albert Camus ».
+    title: rawTitle.split(' / ')[0].replace(/\s*\([^)]*éd\..*$/i, '').trim(),
     author: creator ? cleanBnfAuthor(creator) : '',
     coverUrl: coverByIsbn(isbn),
     year: findYear(dcField(xml, 'date')),
