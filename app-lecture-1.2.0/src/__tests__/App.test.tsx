@@ -82,7 +82,8 @@ test('scanner un livre l\'ajoute une seule fois à la bibliothèque', async () =
   await openScanner();
   await scan(HOBBIT, 5);
   expect(await screen.findByText('Ajouté à ta bibliothèque')).toBeTruthy();
-  expect(fetch).toHaveBeenCalledTimes(1);
+  const lookups = jest.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('api/books'));
+  expect(lookups).toHaveLength(1);
   await fireEvent.press(screen.getByText('Terminé'));
   expect(await screen.findByText('Ma bibliothèque')).toBeTruthy();
   expect(screen.getAllByText('J.R.R. Tolkien')).toHaveLength(1);
@@ -247,4 +248,71 @@ test('sans réseau après la photo : réessayer relance la recherche sans repren
   mockSearch(duneDocs);
   await fireEvent.press(screen.getByText('Réessayer'));
   expect(await screen.findByText('Quel est ton livre ?')).toBeTruthy();
+});
+
+// --- Livres du même style ---
+
+/** Le Hobbit par code-barres, puis `count` livres proches chez Open Library. */
+function mockSimilar(count: number) {
+  const subject = ['High fantasy', 'Dragons', 'Quests', 'Dwarves'];
+  const docs = Array.from({ length: count }, (_, i) => ({
+    key: `/works/OL9${i}W`, title: `Proche ${i + 1}`, author_name: [`Auteur Numero${i + 1}`], subject, readinglog_count: 900 - i,
+  }));
+  globalThis.fetch = jest.fn(async (url: string) => ({
+    ok: true,
+    status: 200,
+    text: async () => {
+      if (url.includes('anilist')) return JSON.stringify({ data: { Page: { media: [] } } });
+      if (url.includes('api/books')) return JSON.stringify({ [`ISBN:${HOBBIT}`]: { title: 'The Hobbit', authors: [{ name: 'J.R.R. Tolkien' }] } });
+      if (url.includes('subject%3A')) return JSON.stringify({ numFound: 500, docs });
+      return JSON.stringify({ docs: count ? [{ key: '/works/OL1W', title: 'The Hobbit', subject }] : [] });
+    },
+  })) as unknown as typeof fetch;
+}
+
+const suggestions = () => new Set(screen.queryAllByText(/^Auteur Numero/).map((e) => e.props.children)).size;
+
+test('après l\'ajout : 5 livres proches, puis 10, et gardés sur la fiche sans nouvelle recherche', async () => {
+  mockSimilar(12);
+  await openScanner();
+  await scan(HOBBIT);
+  expect(await screen.findByText('Auteur Numero1')).toBeTruthy();
+  expect(suggestions()).toBe(5);
+  await fireEvent.press(screen.getByText('En voir plus'));
+  expect(suggestions()).toBe(10);
+  expect(screen.queryByText('En voir plus')).toBeNull();
+
+  await fireEvent.press(screen.getByText('Terminé'));
+  jest.mocked(fetch).mockClear();
+  await fireEvent.press(await screen.findByText('J.R.R. Tolkien'));
+  expect(await screen.findByText('Auteur Numero1')).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('style inconnu : je le choisis moi-même', async () => {
+  mockSimilar(0);
+  await openScanner();
+  await scan(HOBBIT);
+  expect(await screen.findByText('Quel est son style ?')).toBeTruthy();
+  mockSimilar(3);
+  await fireEvent.press(screen.getByText('Fantasy'));
+  expect(await screen.findByText('Populaires : Fantasy')).toBeTruthy();
+  expect(suggestions()).toBe(3);
+});
+
+test('mise à jour depuis la version 1.1.1 : la bibliothèque est conservée', async () => {
+  const { DatabaseSync } = jest.requireActual('node:sqlite');
+  const { initDb, listBooks, getSimilar } = jest.requireActual('../db');
+  const old = new DatabaseSync(':memory:');
+  old.exec(`CREATE TABLE books (id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, author TEXT NOT NULL,
+    coverUrl TEXT, year TEXT, addedAt INTEGER NOT NULL);
+    INSERT INTO books VALUES ('ol-OL42451220W', 'Lord of Mysteries, Vol. 1', 'Cuttlefish', NULL, '2025', 1);`);
+  const db = {
+    execAsync: async (sql: string) => old.exec(sql),
+    getAllAsync: async (sql: string) => old.prepare(sql).all(),
+    getFirstAsync: async (sql: string, ...p: unknown[]) => old.prepare(sql).get(...p) ?? null,
+  };
+  await initDb(db);
+  expect(await listBooks(db)).toMatchObject([{ title: 'Lord of Mysteries, Vol. 1' }]);
+  expect(await getSimilar(db, 'ol-OL42451220W')).toBeNull();
 });

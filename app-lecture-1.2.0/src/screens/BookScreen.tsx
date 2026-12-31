@@ -1,14 +1,16 @@
 import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
 import type { Book } from '../types';
+import { SimilarBooks } from '../SimilarBooks';
 import { Button, Cover, colors } from '../ui';
 
 type Props = {
   book: Book;
+  library: Book[];
   onRemove: (book: Book) => void;
   onBack: () => void;
 };
 
-export function BookScreen({ book, onRemove, onBack }: Props) {
+export function BookScreen({ book, library, onRemove, onBack }: Props) {
   function confirmRemove() {
     Alert.alert('Retirer ce livre ?', book.title, [
       { text: 'Annuler', style: 'cancel' },
@@ -24,6 +26,7 @@ export function BookScreen({ book, onRemove, onBack }: Props) {
       {book.year && <Text style={styles.detail}>{book.year}</Text>}
       <Button label="Retour à la bibliothèque" onPress={onBack} />
       <Button label="Retirer de la bibliothèque" kind="danger" onPress={confirmRemove} />
+      <SimilarBooks book={book} library={library} />
     </ScrollView>
   );
 }

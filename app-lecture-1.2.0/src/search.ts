@@ -260,7 +260,7 @@ export function rate(choice: Choice, cover: Group[]): Rating {
 }
 
 /** Coffrets, résumés et guides : à éviter, sauf si la couverture le dit aussi. */
-const DERIVED =
+export const DERIVED =
   /\b(box(ed)?|sets?|coffret|int[ée]grale|collection|complete|trilogy|saga|series|summary|r[ée]sum[ée]|guide|notes|companion|workbook|interpretation\w*|graphic|coloring)(?!\w)/gi;
 
 /** « Books 1-3 », « 2/3 » : plusieurs livres, ou un morceau. */
@@ -302,7 +302,7 @@ function sameWord(a: string, b: string): boolean {
 }
 
 /** Distance de Levenshtein : nombre de lettres à changer pour passer d'un mot à l'autre. */
-function distance(a: string, b: string): number {
+export function distance(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
@@ -332,14 +332,14 @@ function best(candidates: { choice: Choice; score: number }[]): Choice[] {
 
 // --- Catalogues ---
 
-type OpenLibraryDoc = {
+export type OpenLibraryDoc = {
   key: string;
   title: string;
   author_name?: string[];
   author_alternative_name?: string[];
   cover_i?: number;
   first_publish_year?: number;
-  editions?: { docs?: { title?: string; subtitle?: string; cover_i?: number; isbn?: string[] }[] };
+  editions?: { docs?: { title?: string; subtitle?: string; cover_i?: number; isbn?: string[]; language?: string[] }[] };
 };
 
 async function searchOpenLibrary(query: string): Promise<Choice[]> {
@@ -380,12 +380,12 @@ async function searchOpenLibrary(query: string): Promise<Choice[]> {
   });
 }
 
-function coverById(id: number | undefined): string | null {
+export function coverById(id: number | undefined): string | null {
   return id ? `https://covers.openlibrary.org/b/id/${id}-M.jpg` : null;
 }
 
 /** Open Library range certains mangas sous le nom japonais : « 尾田栄一郎 » devient « Eiichiro Oda ». */
-function authorOf(doc: OpenLibraryDoc): string {
+export function authorOf(doc: OpenLibraryDoc): string {
   const names = doc.author_name ?? [];
   const latin = names.filter((name) => words(name).length > 0);
   if (latin.length > 0) return latin.slice(0, 2).join(', ');
@@ -434,7 +434,7 @@ async function searchGoogleBooks(text: string): Promise<Choice[]> {
   });
 }
 
-function firstIsbn(codes: string[] | undefined): string | null {
+export function firstIsbn(codes: string[] | undefined): string | null {
   for (const code of codes ?? []) {
     const isbn = toIsbn13(code);
     if (isbn) return isbn;

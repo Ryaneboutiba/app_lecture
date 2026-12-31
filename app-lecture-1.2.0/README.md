@@ -7,11 +7,14 @@ Application Android personnelle pour gérer mes livres. Faite avec React Native,
 - Scanner le code-barres d'un livre l'ajoute à la bibliothèque (titre, auteur, année, couverture).
 - Photographier la couverture : l'app lit le titre et l'auteur, puis propose jusqu'à 5 livres. Je choisis le bon. Si le titre est mal lu, elle cherche aussi avec l'auteur et le sous-titre.
 - Si ça ne marche pas : taper l'ISBN, chercher par titre, ou ajouter le livre à la main.
+- Après l'ajout, et sur la fiche de chaque livre : 5 livres du même style, 10 si j'en demande plus. Si le style est inconnu, je le choisis dans une liste.
 - Voir un livre et le retirer.
 
 La bibliothèque est enregistrée sur le téléphone. Il faut internet pour chercher un livre et afficher les couvertures. Le texte des photos est lu sur le téléphone (ML Kit de Google, gratuit) : la photo n'est envoyée nulle part.
 
 Catalogues utilisés, gratuits et sans clé : Open Library, BnF (livres français), Google Books en secours.
+
+Livres du même style : recommandations des lecteurs d'[AniList](https://anilist.co) pour les light novels et mangas, sujets d'Open Library pour les autres. AniList est gratuit pour un usage non commercial.
 
 ## Lancer l'app pendant le développement
 

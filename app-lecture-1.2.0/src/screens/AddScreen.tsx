@@ -14,6 +14,7 @@ import {
 import { toIsbn13 } from '../isbn';
 import { lookupBook } from '../lookup';
 import { canReadPhotos, readLines, type TextLine } from '../ocr';
+import { SimilarBooks } from '../SimilarBooks';
 import { sameBook, searchBooks, type Choice } from '../search';
 import type { Book } from '../types';
 import { Button, Cover, colors } from '../ui';
@@ -222,11 +223,11 @@ export function AddScreen({ library, findBook, onAdd, onUndo, onClose }: Props) 
       );
     case 'added':
       return (
-        <ScrollView contentContainerStyle={styles.center}>
+        <ScrollView contentContainerStyle={styles.added}>
           <Text style={styles.text}>
             {step.already ? 'Déjà dans ta bibliothèque' : 'Ajouté à ta bibliothèque'}
           </Text>
-          <Cover book={step.book} width={130} />
+          <Cover book={step.book} width={90} />
           <Text style={styles.title}>{step.book.title}</Text>
           {step.book.author !== '' && <Text style={styles.text}>{step.book.author}</Text>}
           <Button label="Terminé" onPress={onClose} />
@@ -238,6 +239,7 @@ export function AddScreen({ library, findBook, onAdd, onUndo, onClose }: Props) 
           {!step.already && (
             <Button label="Annuler l'ajout" kind="danger" onPress={() => undo(step.book)} />
           )}
+          <SimilarBooks book={step.book} library={library} />
         </ScrollView>
       );
     case 'offline':
@@ -455,6 +457,7 @@ function ManualForm(props: {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
+  added: { alignItems: 'center', padding: 24, gap: 8 },
   form: { flex: 1, padding: 24, gap: 14 },
   pressed: { opacity: 0.6 },
   choices: { padding: 20, gap: 8 },

@@ -72,6 +72,7 @@ function Main() {
     return (
       <BookScreen
         book={screen.book}
+        library={books ?? []}
         onBack={goHome}
         onRemove={async (book) => {
           await remove(book);
